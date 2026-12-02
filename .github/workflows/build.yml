@@ -29,6 +29,7 @@ jobs:
           git clone --depth 1 --branch v1.24.1 https://github.com/micropython/micropython.git micropython
           git -C micropython submodule update --init --depth 1 lib/berkeley-db-1.xx lib/tinyusb lib/micropython-lib
           printf '  espressif/tinyusb: "~0.18.0"\n' >> micropython/ports/esp32/main_esp32s3/idf_component.yml
+          printf '  espressif/esp32-camera: "^2.0.12"\n' >> micropython/ports/esp32/main_esp32s3/idf_component.yml
           sed -i 's/CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y/CONFIG_ESPTOOLPY_FLASHSIZE_8MB=/' micropython/ports/esp32/boards/ESP32_GENERIC_S3/sdkconfig.board
           sed -i 's/CONFIG_ESPTOOLPY_FLASHSIZE_16MB=/CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y/' micropython/ports/esp32/boards/ESP32_GENERIC_S3/sdkconfig.board
           sed -i 's/partitions-8MiB.csv/partitions-16MiB.csv/' micropython/ports/esp32/boards/ESP32_GENERIC_S3/sdkconfig.board
@@ -49,13 +50,35 @@ jobs:
           git clone --depth 1 --branch 6.12.1 https://github.com/v923z/micropython-ulab.git tflm-examples/micropython-ulab
           git clone --depth 1 https://github.com/espressif/esp-tflite-micro.git esp-tflite-micro
           sed -i 's/-Wno-error=maybe-uninitialized/-Wno-error=maybe-uninitialized -Wno-error=stringop-overflow/' tflm-examples/micropython-modules/microlite/micropython.cmake
+          cat <<'EOF' > tflm-examples/micropython-modules/micropython-camera-driver/micropython.cmake
+          set(CAMERA_TYPE "esp32")
+          if (CAMERA_TYPE STREQUAL "esp32")
+          add_library(usermod_esp32camera INTERFACE)
+          target_sources(usermod_esp32camera INTERFACE
+              ${CMAKE_CURRENT_LIST_DIR}/modcamera.c
+          )
+          target_include_directories(usermod_esp32camera INTERFACE
+              ${CMAKE_CURRENT_LIST_DIR}
+              ${PROJECT_DIR}/managed_components/espressif__esp32-camera/driver/include
+          )
+          target_compile_definitions(usermod_esp32camera INTERFACE
+              MICROPY_PY_CAMERA=1
+          )
+          target_link_libraries(usermod INTERFACE usermod_esp32camera)
+          endif()
+          EOF
           python3 - <<'EOF'
           import glob, re
 
-          for path in glob.glob("tflm-examples/micropython-modules/microlite/*.[ch]") + glob.glob("tflm-examples/micropython-modules/microlite/*.cpp"):
+          for path in (
+              glob.glob("tflm-examples/micropython-modules/microlite/*.[ch]")
+              + glob.glob("tflm-examples/micropython-modules/microlite/*.cpp")
+              + glob.glob("tflm-examples/micropython-modules/micropython-camera-driver/*.[ch]")
+          ):
               with open(path, "r") as f:
                   s = f.read()
               s2 = re.sub(r"\bSTATIC\b", "static", s)
+              s2 = s2.replace('#include "esp_spi_flash.h"\n', "")
               if s2 != s:
                   with open(path, "w") as f:
                       f.write(s2)
