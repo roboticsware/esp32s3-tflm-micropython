@@ -27,8 +27,7 @@ jobs:
       - name: Clone MicroPython (v1.24.1) & submodules
         run: |
           git clone --depth 1 --branch v1.24.1 https://github.com/micropython/micropython.git micropython
-          make -C micropython/ports/esp32 BOARD=ESP32_GENERIC_S3 submodules
-          git -C micropython submodule update --init --depth 1 lib/berkeley-db-1.xx
+          git -C micropython submodule update --init --depth 1 lib/berkeley-db-1.xx lib/tinyusb lib/micropython-lib
 
       - name: Clone microlite & esp-tflite-micro
         run: |
