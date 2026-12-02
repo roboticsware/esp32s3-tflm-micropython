@@ -33,6 +33,8 @@ jobs:
       - name: Clone microlite & esp-tflite-micro
         run: |
           git clone --recursive --depth 1 https://github.com/mocleiri/tensorflow-micropython-examples.git tflm-examples
+          rm -rf tflm-examples/micropython-ulab
+          git clone --depth 1 --branch 6.12.1 https://github.com/v923z/micropython-ulab.git tflm-examples/micropython-ulab
           git clone --depth 1 https://github.com/espressif/esp-tflite-micro.git esp-tflite-micro
           sed -i 's/-Wno-error=maybe-uninitialized/-Wno-error=maybe-uninitialized -Wno-error=stringop-overflow/' tflm-examples/micropython-modules/microlite/micropython.cmake
           python3 - <<'EOF'
