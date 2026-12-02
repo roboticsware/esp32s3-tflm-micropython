@@ -65,6 +65,7 @@ jobs:
               MICROPY_PY_CAMERA=1
           )
           target_link_libraries(usermod INTERFACE usermod_esp32camera)
+          micropy_gather_target_properties(usermod_esp32camera)
           endif()
           EOF
           python3 - <<'EOF'
@@ -79,6 +80,7 @@ jobs:
                   s = f.read()
               s2 = re.sub(r"\bSTATIC\b", "static", s)
               s2 = s2.replace('#include "esp_spi_flash.h"\n', "")
+              s2 = s2.replace("#if MICROPY_PY_CAMERA", "#if 1")
               if s2 != s:
                   with open(path, "w") as f:
                       f.write(s2)
