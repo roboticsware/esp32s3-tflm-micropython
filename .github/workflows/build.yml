@@ -28,6 +28,7 @@ jobs:
         run: |
           git clone --depth 1 --branch v1.24.1 https://github.com/micropython/micropython.git micropython
           git -C micropython submodule update --init --depth 1 lib/berkeley-db-1.xx lib/tinyusb lib/micropython-lib
+          printf '  espressif/tinyusb: "~0.18.0"\n' >> micropython/ports/esp32/main_esp32s3/idf_component.yml
 
       - name: Clone microlite & esp-tflite-micro
         run: |
