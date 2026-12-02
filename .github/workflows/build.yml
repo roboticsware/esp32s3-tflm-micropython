@@ -34,6 +34,7 @@ jobs:
         run: |
           git clone --recursive --depth 1 https://github.com/mocleiri/tensorflow-micropython-examples.git tflm-examples
           git clone --depth 1 https://github.com/espressif/esp-tflite-micro.git esp-tflite-micro
+          sed -i 's/-Wno-error=maybe-uninitialized/-Wno-error=maybe-uninitialized -Wno-error=stringop-overflow/' tflm-examples/micropython-modules/microlite/micropython.cmake
 
       - name: Build mpy-cross
         run: |
