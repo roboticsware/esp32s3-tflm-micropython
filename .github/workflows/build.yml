@@ -27,11 +27,11 @@ jobs:
       - name: Clone MicroPython (v1.24.1) & submodules
         run: |
           git clone --depth 1 --branch v1.24.1 https://github.com/micropython/micropython.git micropython
-          make -C micropython/ports/esp32 submodules
+          make -C micropython/ports/esp32 BOARD=ESP32_GENERIC_S3 submodules
 
       - name: Clone microlite & esp-tflite-micro
         run: |
-          git clone --depth 1 https://github.com/mocleiri/tensorflow-micropython-examples.git tflm-examples
+          git clone --recursive --depth 1 https://github.com/mocleiri/tensorflow-micropython-examples.git tflm-examples
           git clone --depth 1 https://github.com/espressif/esp-tflite-micro.git esp-tflite-micro
 
       - name: Build mpy-cross
