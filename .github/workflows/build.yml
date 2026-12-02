@@ -1,0 +1,63 @@
+name: Build ESP32-S3 TFLite-Micro MicroPython
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional tag name to publish a GitHub Release (e.g. v0.1.0)"
+        required: false
+        default: ""
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v5.2.2
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Clone MicroPython (v1.24.1) & submodules
+        run: |
+          git clone --depth 1 --branch v1.24.1 https://github.com/micropython/micropython.git micropython
+          cd micropython
+          git submodule update --init --depth 1 lib/berkeley-db-1.xx lib/micropython-lib
+
+      - name: Clone microlite & esp-tflite-micro
+        run: |
+          git clone --depth 1 https://github.com/mocleiri/tensorflow-micropython-examples.git tflm-examples
+          git clone --depth 1 https://github.com/espressif/esp-tflite-micro.git esp-tflite-micro
+
+      - name: Build mpy-cross
+        run: |
+          make -C micropython/mpy-cross -j$(nproc)
+
+      - name: Build ESP32-S3 (N16R8 / SPIRAM_OCT) firmware
+        run: |
+          . /opt/esp/idf/export.sh
+          cd micropython/ports/esp32
+          make BOARD=ESP32_GENERIC_S3 BOARD_VARIANT=SPIRAM_OCT \
+            USER_C_MODULES=/__w/esp32s3-tflm-micropython/esp32s3-tflm-micropython/tflm-examples/microlite/micropython.cmake \
+            -j$(nproc)
+          cp build-ESP32_GENERIC_S3-SPIRAM_OCT/firmware.bin /__w/esp32s3-tflm-micropython/esp32s3-tflm-micropython/esp32s3-n16r8-tflm-micropython.bin
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32s3-n16r8-tflm-micropython
+          path: esp32s3-n16r8-tflm-micropython.bin
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag != '' && inputs.release_tag || github.ref_name }}
+          files: esp32s3-n16r8-tflm-micropython.bin
+          generate_release_notes: true
