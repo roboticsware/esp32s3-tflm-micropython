@@ -29,6 +29,18 @@ jobs:
           git clone --depth 1 --branch v1.24.1 https://github.com/micropython/micropython.git micropython
           git -C micropython submodule update --init --depth 1 lib/berkeley-db-1.xx lib/tinyusb lib/micropython-lib
           printf '  espressif/tinyusb: "~0.18.0"\n' >> micropython/ports/esp32/main_esp32s3/idf_component.yml
+          sed -i 's/CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y/CONFIG_ESPTOOLPY_FLASHSIZE_8MB=/' micropython/ports/esp32/boards/ESP32_GENERIC_S3/sdkconfig.board
+          sed -i 's/CONFIG_ESPTOOLPY_FLASHSIZE_16MB=/CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y/' micropython/ports/esp32/boards/ESP32_GENERIC_S3/sdkconfig.board
+          sed -i 's/partitions-8MiB.csv/partitions-16MiB.csv/' micropython/ports/esp32/boards/ESP32_GENERIC_S3/sdkconfig.board
+          cat <<'EOF' > micropython/ports/esp32/partitions-16MiB.csv
+          # Notes: the offset of the partition table itself is set in
+          # $IDF_PATH/components/partition_table/Kconfig.projbuild.
+          # Name,   Type, SubType, Offset,  Size, Flags
+          nvs,      data, nvs,     0x9000,  0x6000,
+          phy_init, data, phy,     0xf000,  0x1000,
+          factory,  app,  factory, 0x10000, 0x300000,
+          vfs,      data, fat,     0x310000, 0xCF0000,
+          EOF
 
       - name: Clone microlite & esp-tflite-micro
         run: |
