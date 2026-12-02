@@ -69,6 +69,15 @@ jobs:
               assert n == 1, f"Failed to patch {pat}"
           with open(tf_c, "w") as f:
               f.write(c)
+
+          for path in glob.glob("tflm-examples/tflm_esp_kernels/components/tflite-lib/tensorflow/lite/micro/kernels/esp_nn/*.cc"):
+              with open(path, "r") as f:
+                  s = f.read()
+              s2 = re.sub(r"(\.channels\s*=\s*[^,\n]+),\s*1\b", r"\1, .extra = 1", s)
+              s2 = re.sub(r"(\.height\s*=\s*filter_height),\s*0,\s*0\b", r"\1, .channels = 0, .extra = 0", s2)
+              if s2 != s:
+                  with open(path, "w") as f:
+                      f.write(s2)
           EOF
 
       - name: Build mpy-cross
