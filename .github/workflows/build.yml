@@ -27,8 +27,7 @@ jobs:
       - name: Clone MicroPython (v1.24.1) & submodules
         run: |
           git clone --depth 1 --branch v1.24.1 https://github.com/micropython/micropython.git micropython
-          cd micropython
-          git submodule update --init --depth 1 lib/berkeley-db-1.xx lib/micropython-lib
+          make -C micropython/ports/esp32 submodules
 
       - name: Clone microlite & esp-tflite-micro
         run: |
@@ -44,7 +43,7 @@ jobs:
           . /opt/esp/idf/export.sh
           cd micropython/ports/esp32
           make BOARD=ESP32_GENERIC_S3 BOARD_VARIANT=SPIRAM_OCT \
-            USER_C_MODULES=/__w/esp32s3-tflm-micropython/esp32s3-tflm-micropython/tflm-examples/microlite/micropython.cmake \
+            USER_C_MODULES=/__w/esp32s3-tflm-micropython/esp32s3-tflm-micropython/tflm-examples/micropython-modules/micropython.cmake \
             -j$(nproc)
           cp build-ESP32_GENERIC_S3-SPIRAM_OCT/firmware.bin /__w/esp32s3-tflm-micropython/esp32s3-tflm-micropython/esp32s3-n16r8-tflm-micropython.bin
 
