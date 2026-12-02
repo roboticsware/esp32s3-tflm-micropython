@@ -35,6 +35,41 @@ jobs:
           git clone --recursive --depth 1 https://github.com/mocleiri/tensorflow-micropython-examples.git tflm-examples
           git clone --depth 1 https://github.com/espressif/esp-tflite-micro.git esp-tflite-micro
           sed -i 's/-Wno-error=maybe-uninitialized/-Wno-error=maybe-uninitialized -Wno-error=stringop-overflow/' tflm-examples/micropython-modules/microlite/micropython.cmake
+          python3 - <<'EOF'
+          import glob, re
+
+          for path in glob.glob("tflm-examples/micropython-modules/microlite/*.[ch]") + glob.glob("tflm-examples/micropython-modules/microlite/*.cpp"):
+              with open(path, "r") as f:
+                  s = f.read()
+              s2 = re.sub(r"\bSTATIC\b", "static", s)
+              if s2 != s:
+                  with open(path, "w") as f:
+                      f.write(s2)
+
+          tf_c = "tflm-examples/micropython-modules/microlite/tensorflow-microlite.c"
+          with open(tf_c, "r") as f:
+              c = f.read()
+
+          replacements = [
+              (
+                  r"const mp_obj_type_t microlite_tensor_type = \{[^}]*\{ &mp_type_type \},[^;]*\};",
+                  "MP_DEFINE_CONST_OBJ_TYPE(\n    microlite_tensor_type,\n    MP_QSTR_tensor,\n    MP_TYPE_FLAG_NONE,\n    print, tensor_print,\n    locals_dict, &tensor_locals_dict\n);"
+              ),
+              (
+                  r"const mp_obj_type_t microlite_audio_frontend_type = \{[^}]*\{ &mp_type_type \},[^;]*\};",
+                  "MP_DEFINE_CONST_OBJ_TYPE(\n    microlite_audio_frontend_type,\n    MP_QSTR_audio_frontend,\n    MP_TYPE_FLAG_NONE,\n    make_new, af_make_new,\n    print, af_print,\n    locals_dict, &audio_frontend_locals_dict\n);"
+              ),
+              (
+                  r"const mp_obj_type_t microlite_interpreter_type = \{[^}]*\{ &mp_type_type \},[^;]*\};",
+                  "MP_DEFINE_CONST_OBJ_TYPE(\n    microlite_interpreter_type,\n    MP_QSTR_interpreter,\n    MP_TYPE_FLAG_NONE,\n    make_new, interpreter_make_new,\n    print, interpreter_print,\n    locals_dict, &interpreter_locals_dict\n);"
+              ),
+          ]
+          for pat, rep in replacements:
+              c, n = re.subn(pat, rep, c, flags=re.S)
+              assert n == 1, f"Failed to patch {pat}"
+          with open(tf_c, "w") as f:
+              f.write(c)
+          EOF
 
       - name: Build mpy-cross
         run: |
